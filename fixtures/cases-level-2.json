@@ -1,0 +1,61 @@
+{
+  "about": [
+    "Expected answers for Level 2 of docs/spec.md: writing a mesh over HTTP. Level 1's are in cases-level-1.json.",
+    "'version' is the spec's. 'spec' names the section a case tests.",
+    "Each case runs against a node serving a fresh copy of this folder, since writing changes it. 'node' is as in cases-level-1.json, and a token's 'scope' is 'read' or 'write'.",
+    "A request is a PUT of 'put', a path sent as written after the mesh's base, or of 'view', after the mesh's view, with 'body' as the note's whole new text, or 'body_hex' as its bytes, in hex, for a body that isn't text. 'if_match' sends If-Match: 'current' is the ETag a GET of that path under the base gives, and anything else is sent as written. 'if_none_match' sends If-None-Match as written. 'token' and 'share' are as in cases-level-1.json.",
+    "'status' is the status expected, and each of 'has_headers' must be there. After the request, in the copy: 'file_is' holds a file's path and the text it must hold exactly; 'unchanged' names a file that must be as it was; 'absent' a path at which nothing may be. 'then_get' reads the note back with the same token: its body must be the one written, and its ETag the one the PUT gave.",
+    "md-mesh-node runs these: crates/md-mesh-node/tests/cases_level_2.rs."
+  ],
+
+  "version": "draft 5",
+
+  "node": {
+    "url": "https://node.example",
+    "meshes": { "vault": "vault", "escape": "escape", "plain": "plain" },
+    "public": ["plain"],
+    "tokens": {
+      "writer": { "mesh": "vault", "scope": "write" },
+      "reader": { "mesh": "vault", "scope": "read" },
+      "escape-writer": { "mesh": "escape", "scope": "write" }
+    },
+    "share_links": {
+      "link": { "mesh": "vault", "age_hours": 1 }
+    }
+  },
+
+  "writing": [
+    {
+      "spec": "5.4", "request": { "mesh": "vault", "put": "Ideas.md", "body": "# Ideas\n\nRewritten over HTTP.\n", "if_match": "current", "token": "writer" },
+      "status": 204, "has_headers": ["ETag"], "file_is": { "path": "vault/Ideas.md", "body": "# Ideas\n\nRewritten over HTTP.\n" }, "then_get": true,
+      "why": "a write token replaces a note unchanged since it was read, and gets the new note's ETag back"
+    },
+    { "spec": "5.4", "request": { "mesh": "vault", "put": "Ideas.md", "body": "# Ideas\n\nLate.\n", "if_match": "\"0\"", "token": "writer" }, "status": 412, "unchanged": "vault/Ideas.md", "why": "the note has changed since it was read, so nothing is written" },
+    { "spec": "5.4", "request": { "mesh": "vault", "put": "Ideas.md", "body": "# Ideas\n\nBlind.\n", "token": "writer" }, "status": 428, "unchanged": "vault/Ideas.md", "why": "every write is guarded" },
+    { "spec": "5.4", "request": { "mesh": "vault", "put": "Ideas.md", "body_hex": "23204964656173fffe0a", "if_match": "current", "token": "writer" }, "status": 400, "unchanged": "vault/Ideas.md", "why": "a note is UTF-8 text" },
+    {
+      "spec": "5.4", "request": { "mesh": "vault", "put": "Projects/Budget.md", "body": "# Budget\n\nSeed, compost and twine.\n", "if_none_match": "*", "token": "writer" },
+      "status": 201, "has_headers": ["ETag"], "file_is": { "path": "vault/Projects/Budget.md", "body": "# Budget\n\nSeed, compost and twine.\n" }, "then_get": true,
+      "why": "a new note"
+    },
+    { "spec": "5.4", "request": { "mesh": "vault", "put": "Ideas.md", "body": "# Ideas\n\nAgain.\n", "if_none_match": "*", "token": "writer" }, "status": 412, "unchanged": "vault/Ideas.md", "why": "creating only where nothing is" },
+    { "spec": "5.4", "request": { "mesh": "vault", "put": "Gone.md", "body": "# Gone\n", "if_match": "\"0\"", "token": "writer" }, "status": 412, "absent": "vault/Gone.md", "why": "If-Match needs a note to match" },
+    {
+      "spec": "5.4", "request": { "mesh": "vault", "put": "Journal/2026/Today.md", "body": "# Today\n", "if_none_match": "*", "token": "writer" },
+      "status": 201, "file_is": { "path": "vault/Journal/2026/Today.md", "body": "# Today\n" },
+      "why": "missing folders on the way are made"
+    },
+    { "spec": "5.4", "request": { "mesh": "vault", "put": "Archive/Ideas.md", "body": "# Ideas\n", "if_none_match": "*", "token": "writer" }, "status": 409, "absent": "vault/Archive/Ideas.md", "why": "Ideas is already a note's name (spec 3.4)" },
+    { "spec": "5.4", "request": { "mesh": "vault", "put": "ideas.md", "body": "# ideas\n", "if_none_match": "*", "token": "writer" }, "status": 409, "unchanged": "vault/Ideas.md", "why": "names are compared ignoring case" },
+    { "spec": "5.4", "request": { "mesh": "vault", "put": "attachments/pixel.png", "body": "not a picture", "if_match": "current", "token": "writer" }, "status": 405, "unchanged": "vault/attachments/pixel.png", "why": "only notes are written, for now" },
+    { "spec": "5.4", "request": { "mesh": "vault", "put": ".obsidian/Note.md", "body": "# Note\n", "if_none_match": "*", "token": "writer" }, "status": 404, "absent": "vault/.obsidian/Note.md", "why": "a dot-folder isn't part of the mesh" },
+    { "spec": "5.4", "request": { "mesh": "vault", "put": "%2E%2E/plain/Other.md", "body": "# Other\n", "if_match": "\"0\"", "token": "writer" }, "status": 404, "unchanged": "plain/Other.md", "why": "climbing out of the mesh, percent-encoded" },
+    { "spec": "5.4", "request": { "mesh": "escape", "put": "Outside.md", "body": "# Outside\n", "if_none_match": "*", "token": "escape-writer" }, "status": 409, "unchanged": "plain/Other.md", "why": "a symlink that leaves the mesh is neither written through nor replaced" },
+    { "spec": "5.4", "request": { "mesh": "vault", "put": "Ideas.md", "body": "# Ideas\n", "if_match": "current", "token": "reader" }, "status": 403, "unchanged": "vault/Ideas.md", "why": "a read token may read the mesh, but not write it" },
+    { "spec": "5.4", "request": { "mesh": "vault", "put": "Ideas.md", "body": "# Ideas\n", "if_match": "current", "share": "link" }, "status": 403, "unchanged": "vault/Ideas.md", "why": "a share link never writes" },
+    { "spec": "5.4", "request": { "mesh": "plain", "put": "Other.md", "body": "# Other\n", "if_match": "current" }, "status": 401, "unchanged": "plain/Other.md", "why": "writing is never public" },
+    { "spec": "5.4", "request": { "mesh": "plain", "put": "Other.md", "body": "# Other\n", "if_match": "current", "token": "writer" }, "status": 403, "unchanged": "plain/Other.md", "why": "a token for another mesh may read a public mesh, but not write it" },
+    { "spec": "5.4", "request": { "mesh": "escape", "put": "Inside.md", "body": "# Inside\n", "if_match": "current", "token": "writer" }, "status": 404, "unchanged": "escape/Inside.md", "why": "a token for another mesh: as if the mesh weren't there" },
+    { "spec": "5.4", "request": { "mesh": "vault", "view": "Ideas.md", "body": "# Ideas\n", "if_match": "current", "token": "writer" }, "status": 405, "unchanged": "vault/Ideas.md", "why": "the view is read-only; notes are written at the mesh's base" }
+  ]
+}

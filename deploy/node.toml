@@ -1,0 +1,17 @@
+# md-mesh's own node, at https://md-mesh.maydaylabs.dev, installed by
+# install.sh as /srv/md-mesh/node.toml. It serves md-mesh's docs and its demo,
+# both openly. `crates/md-mesh-node/node.example.toml` explains each setting.
+
+listen = "127.0.0.1:8740"
+name = "md-mesh"
+url = "https://md-mesh.maydaylabs.dev"
+tokens = "tokens.json"
+public = ["docs", "demo"]
+
+[meshes]
+docs = "docs"
+demo = "demo"
+
+[limits]
+per_token = 300
+per_address = 60

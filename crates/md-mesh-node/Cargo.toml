@@ -1,0 +1,17 @@
+[package]
+name = "md-mesh-node"
+description = "A node of md-mesh Level 1: serves vaults over HTTP, to holders of a token or a share link."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+getrandom = "0.4"
+md-mesh-core = { path = "../md-mesh-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+tokio = { version = "1", features = ["net", "rt-multi-thread"] }
+toml = "1"

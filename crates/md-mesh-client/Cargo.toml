@@ -1,0 +1,24 @@
+[package]
+name = "md-mesh-client"
+description = "A client of md-mesh Level 1: reads a mesh over HTTP, and resolves its links from the index alone."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = ["ureq"]
+# Requests over the network, with ureq and rustls. Without it, a program
+# brings its own transport.
+ureq = ["dep:ureq", "dep:rustls"]
+
+[dependencies]
+md-mesh-core = { path = "../md-mesh-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# rustls with AWS-LC, for its post-quantum key exchange (Pett, 2026-12-19).
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"], optional = true }
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"], optional = true }
+
+[dev-dependencies]
+md-mesh-node = { path = "../md-mesh-node" }

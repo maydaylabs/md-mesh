@@ -1,0 +1,116 @@
+{
+  "about": [
+    "Expected answers for Level 0 of docs/spec.md (a mesh on disk).",
+    "'version' is the version of the spec these answers belong to. 'spec' names the section a case tests.",
+    "Paths are relative to this folder, with '/' separators. Every implementation should pass every case.",
+    "A link case means: this link, written in the note 'from', goes here. The link needn't appear in that note.",
+    "'in_table': the link sits in a table cell, where Obsidian writes the alias bar as '\\|'.",
+    "'ambiguous': the target fits more than one file (spec 3.4). 'candidates' lists them, sorted by lowercase path.",
+    "'external': md-mesh doesn't resolve the link: a URL, or a path that leaves the mesh (spec 3.6).",
+    "The format is a draft too. Change it freely while only md-mesh-core reads it."
+  ],
+
+  "version": "draft 5",
+
+  "mesh_roots": [
+    { "spec": "3.1", "note": "vault/Projects/Plan.md", "root": "vault", "why": "the nearest folder above holding .obsidian/" },
+    { "spec": "3.1", "note": "plain/README.md", "root": "plain", "why": "no .obsidian/ above: the note's own folder" },
+    { "spec": "3.1", "note": "mesh/Deep/Note.md", "root": "mesh", "why": "the nearest folder above holding .mesh/, md-mesh's own marker" }
+  ],
+
+  "duplicates": [
+    { "spec": "3.4", "mesh": "vault", "notes": [["vault/Archive/Notes.md", "vault/Archive/Old/Notes.md", "vault/Projects/Notes.md"]], "attachments": [], "why": "three notes are called Notes, which the rule forbids; the mesh is still read" },
+    { "spec": "3.4", "mesh": "plain", "notes": [], "attachments": [] }
+  ],
+
+  "links": [
+    { "spec": "3.5", "from": "vault/Home.md", "link": "[[Ideas]]", "note": "vault/Ideas.md", "label": "Ideas" },
+    { "spec": "3.3", "from": "vault/Home.md", "link": "[[ideas|an alias]]", "note": "vault/Ideas.md", "label": "an alias", "why": "names ignore case" },
+    { "spec": "3.3", "from": "vault/Home.md", "link": "[[Ideas.md]]", "note": "vault/Ideas.md", "why": "the extension is optional" },
+    { "spec": "3.3", "from": "vault/Home.md", "link": "[[Projects/Plan]]", "note": "vault/Projects/Plan.md", "why": "a path from the mesh root" },
+    { "spec": "3.5", "from": "vault/Home.md", "link": "[[Plan#Next steps]]", "note": "vault/Projects/Plan.md", "heading": "Next steps", "label": "Plan > Next steps" },
+    { "spec": "3.5", "from": "vault/Home.md", "link": "[[#Lists]]", "note": "vault/Home.md", "heading": "Lists", "label": "Lists", "why": "a heading in the same note" },
+    { "spec": "3.5", "from": "vault/Home.md", "link": "[[Ideas|aliased in a table]]", "in_table": true, "note": "vault/Ideas.md", "label": "aliased in a table" },
+    { "spec": "3.5", "from": "vault/Home.md", "link": "[[Nowhere]]", "unresolved": "Nowhere" },
+
+    { "spec": "3.4", "from": "vault/Home.md", "link": "[[Notes]]", "ambiguous": "Notes", "candidates": ["vault/Archive/Notes.md", "vault/Archive/Old/Notes.md", "vault/Projects/Notes.md"], "why": "three notes are called Notes: a bare name can't pick one" },
+    { "spec": "3.4", "from": "vault/Projects/Plan.md", "link": "[[notes]]", "ambiguous": "notes", "candidates": ["vault/Archive/Notes.md", "vault/Archive/Old/Notes.md", "vault/Projects/Notes.md"], "why": "not even the one in the linking note's own folder (Obsidian would pick it)" },
+    { "spec": "3.4", "from": "vault/Home.md", "link": "[[Projects/Notes]]", "note": "vault/Projects/Notes.md", "why": "a path from the mesh root names one note" },
+    { "spec": "3.4", "from": "vault/Home.md", "link": "[[Archive/Notes]]", "note": "vault/Archive/Notes.md", "why": "a path from the root wins, though another path ends the same way" },
+    { "spec": "3.4", "from": "vault/Home.md", "link": "[[Old/Notes]]", "note": "vault/Archive/Old/Notes.md", "why": "the end of a path that only one note's path ends with" },
+
+    { "spec": "3.6", "from": "vault/Home.md", "link": "[Markdown link](Ideas.md)", "note": "vault/Ideas.md" },
+    { "spec": "3.6", "from": "vault/Home.md", "link": "[with a heading](Projects/Plan.md#Next%20steps)", "note": "vault/Projects/Plan.md", "heading": "Next steps", "why": "percent-encoding is decoded" },
+    { "spec": "3.6", "from": "vault/Home.md", "link": "[missing](Gone.md)", "unresolved": "Gone.md" },
+    { "spec": "3.6", "from": "vault/Projects/Plan.md", "link": "[notes](Notes.md)", "note": "vault/Projects/Notes.md", "why": "a Markdown link is a path first, from the note's own folder" },
+    { "spec": "3.6", "from": "vault/Home.md", "link": "[notes](Notes.md)", "ambiguous": "Notes.md", "candidates": ["vault/Archive/Notes.md", "vault/Archive/Old/Notes.md", "vault/Projects/Notes.md"], "why": "no such path from here or the root, and the name clashes" },
+    { "spec": "3.6", "from": "vault/Home.md", "link": "[web](https://example.com)", "external": "https://example.com" },
+    { "spec": "3.6", "from": "vault/Home.md", "link": "See https://example.org/page for more.", "external": "https://example.org/page", "why": "a bare URL is an external link" },
+    { "spec": "3.6", "from": "vault/Home.md", "link": "[out](../plain/Other.md)", "external": "../plain/Other.md", "why": "a path that leaves the mesh is external, though the file is there" },
+    { "spec": "3.6", "from": "vault/Home.md", "link": "[an idea](Ideas.md#^a1b2c3)", "note": "vault/Ideas.md", "why": "#^id is a block reference, not a heading" },
+    { "spec": "3.6", "from": "vault/Home.md", "link": "[the plan][plan]\n\n[plan]: Projects/Plan.md", "note": "vault/Projects/Plan.md", "why": "a reference link counts as a link" },
+    { "spec": "3.6", "from": "vault/Home.md", "link": "[[Ideas]]\n\n[ideas]: Projects/Plan.md", "note": "vault/Ideas.md", "label": "Ideas", "why": "a wikilink, though CommonMark would read [Ideas] in it as a reference" },
+
+    { "spec": "3.3", "from": "plain/README.md", "link": "[[Other]]", "note": "plain/Other.md" },
+    { "spec": "3.6", "from": "plain/README.md", "link": "[the guide](docs/guide.md)", "note": "plain/docs/guide.md", "why": "from the note's own folder" },
+    { "spec": "3.1", "from": "mesh/Deep/Note.md", "link": "[[Top]]", "note": "mesh/Top.md", "why": "the mesh marked by .mesh/ holds both notes" },
+
+    { "spec": "3.6", "from": "vault/Home.md", "link": "![pixel](attachments/pixel.png)", "file": "vault/attachments/pixel.png" },
+    { "spec": "3.3", "from": "vault/Home.md", "link": "![[pixel.png]]", "file": "vault/attachments/pixel.png", "why": "an attachment is found by its file name" },
+    { "spec": "3.8", "from": "vault/Home.md", "link": "![[pixel.png|300]]", "file": "vault/attachments/pixel.png", "width": 300 },
+    { "spec": "3.8", "from": "vault/Home.md", "link": "![[pixel.png|40x20]]", "file": "vault/attachments/pixel.png", "width": 40, "height": 20 }
+  ],
+
+  "not_links": [
+    { "spec": "3.9", "from": "vault/Home.md", "text": "`[[Ideas]]` in inline code stays literal.", "why": "inline code" },
+    { "spec": "3.9", "from": "vault/Home.md", "text": "```rust\n// [[Ideas]] in a code block\n```", "why": "a fenced code block" },
+    { "spec": "3.9", "from": "vault/Home.md", "text": "$$\n[[Ideas]]\n$$", "why": "a maths block" },
+    { "spec": "3.5", "from": "vault/Home.md", "text": "[[note|[x]]]", "why": "a wikilink can't hold [" },
+    { "spec": "3.6", "from": "vault/Home.md", "text": "[text]()", "why": "an empty destination names nothing" }
+  ],
+
+  "headings": [
+    { "spec": "3.7", "note": "vault/Sections.md", "fragment": "second", "heading": "## Second", "why": "headings ignore case" },
+    { "spec": "3.7", "note": "vault/Sections.md", "fragment": "Second#Second, deeper", "heading": "### Second, deeper", "why": "a heading path: each part is a later, deeper heading" },
+    { "spec": "3.7", "note": "vault/Sections.md", "fragment": "Fourth", "heading": null },
+    { "spec": "3.7", "note": "vault/Paths.md", "fragment": "Step 2 build fast", "heading": "## Step 2: build (fast)", "why": "punctuation folds to spaces, as in Obsidian" },
+    { "spec": "3.7", "note": "vault/Paths.md", "fragment": "step-2-build-fast", "heading": "## Step 2: build (fast)", "why": "hyphens fold too, so a GitHub-style anchor matches; Obsidian doesn't do this" },
+    { "spec": "3.7", "note": "vault/Paths.md", "fragment": "Quoted", "heading": "## Quoted", "why": "a heading in a quote counts" }
+  ],
+
+  "embeds": [
+    {
+      "spec": "3.8", "from": "vault/Home.md", "embed": "![[Sections#Second]]",
+      "note": "vault/Sections.md", "heading": "Second",
+      "starts_with": "## Second",
+      "contains": ["Two, with", "### Second, deeper", "Still second."],
+      "excludes": ["Intro.", "One.", "## Third", "Three."],
+      "why": "a section runs from its heading to the next heading at the same level or above"
+    },
+    { "spec": "3.8", "from": "vault/Home.md", "embed": "![[Nowhere]]", "missing": "Nowhere" },
+    { "spec": "3.4", "from": "vault/Home.md", "embed": "![[Notes]]", "ambiguous": "Notes", "candidates": ["vault/Archive/Notes.md", "vault/Archive/Old/Notes.md", "vault/Projects/Notes.md"] },
+    { "spec": "3.8", "from": "vault/Home.md", "embed": "![[Sections#Fourth]]", "missing": "Sections > Fourth", "why": "the note exists, the heading doesn't" },
+    {
+      "spec": "3.7", "from": "vault/Home.md", "embed": "![[Paths#B#Intro]]",
+      "note": "vault/Paths.md", "heading": "B#Intro",
+      "starts_with": "### Intro", "contains": ["B's intro."], "excludes": ["A's intro."],
+      "why": "a heading path picks the Intro under B, though A's comes first"
+    },
+    {
+      "spec": "3.7", "from": "vault/Home.md", "embed": "![[Paths#A#Intro]]",
+      "note": "vault/Paths.md", "heading": "A#Intro",
+      "starts_with": "### Intro", "contains": ["A's intro."], "excludes": ["B's intro."]
+    },
+    {
+      "spec": "3.7", "from": "vault/Home.md", "embed": "![[Paths#C#Only under D]]",
+      "note": "vault/Paths.md", "heading": "C#Only under D",
+      "starts_with": "### Only under D", "contains": ["D's part."],
+      "why": "as in Obsidian, each part comes after the one before and is deeper, but needn't sit inside it"
+    }
+  ],
+
+  "front_matter": [
+    { "spec": "3.10", "note": "vault/Home.md", "front_matter": "tags: [home]\n", "body_starts_with": "# Home" },
+    { "spec": "3.10", "note": "vault/Ideas.md", "front_matter": null, "body_starts_with": "# Ideas" }
+  ]
+}

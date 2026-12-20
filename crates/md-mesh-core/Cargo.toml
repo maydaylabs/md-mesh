@@ -1,0 +1,13 @@
+[package]
+name = "md-mesh-core"
+description = "The reference implementation of md-mesh Level 0: vaults, names, links, headings and front matter."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+markdown = "1"
+
+[dev-dependencies]
+serde_json = "1"

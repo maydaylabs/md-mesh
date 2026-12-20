@@ -1,0 +1,31 @@
+# Settings for md-mesh-node. Relative paths are from this file's folder.
+
+# Where the node listens. Only this machine: the node speaks plain HTTP, and
+# the web server in front of it gives it HTTPS.
+listen = "127.0.0.1:8740"
+
+# The node's name, as discovery gives it.
+name = "demo"
+
+# Where the node is reached from outside: every address it gives starts with
+# it, the links `share` prints too. Without it, where the node listens.
+url = "https://mesh.example.com"
+
+# The tokens issued, kept as hashes, readable by the node's user only.
+# `token`, `share` and `revoke` write it; the node takes it in again
+# whenever it changes.
+tokens = "tokens.json"
+
+# The meshes anyone may read, with no token (spec §4.12), such as a
+# project's docs. Every other mesh needs a token or a share link.
+public = []
+
+# Each mesh the node serves: its name, as its paths use it, and its folder.
+[meshes]
+demo = "/srv/md-mesh/demo"
+
+# Requests a minute, per token and per address without a valid token. Beyond
+# that, the node answers 429.
+[limits]
+per_token = 300
+per_address = 60

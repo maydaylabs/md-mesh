@@ -1,0 +1,142 @@
+{
+  "about": [
+    "Expected answers for Level 1 of docs/spec.md: reading a mesh over HTTP. Level 0's are in cases.json.",
+    "'version' is the spec's. 'spec' names the section a case tests.",
+    "'node' is what the node under test serves: the address it is reached at ('url'), each mesh by name, from a folder relative to this one, the meshes it serves openly to anyone ('public'), and the tokens and share links it has issued, 'age_hours' ago. Set the node up so, however it is configured.",
+    "A request is 'discovery', or names a mesh and one of: 'index'; 'file', a path under the mesh's base; 'view', a path under its view (\"\" for the view itself); or 'raw', sent exactly as written after the mesh's base. A node's addresses come from discovery. 'drop_slash' sends the address without its final slash.",
+    "'token' sends that token in the Authorization header. 'share' puts it in the path instead, as a share link (/s/<token>). 'query_token' adds ?token=<token> to the URL. 'not-issued' is a token the node never issued. With none of these, no token is sent.",
+    "'status' is the status expected. Each of 'headers' must match exactly, and each of 'has_headers' must be there. 'body_is' names a file the body must equal byte for byte; 'body' is the whole body; 'starts_with', 'contains' and 'excludes' are parts of it, in which {share} stands for the request's share token.",
+    "'then_304': the same request, with If-None-Match set to the ETag it returned, gets 304.",
+    "'speaks' and 'meshes': discovery gives this version and lists exactly these meshes. 'full_addresses': each address discovery gives starts with the node's url, and a share link's /s/<token> after it. 'index_files': the index lists exactly these paths, in this order; each entry's url is its path at the mesh's base, as discovery gives it to the same request; and its headers are those a GET of that file returns.",
+    "md-mesh-node runs these: crates/md-mesh-node/tests/cases.rs."
+  ],
+
+  "version": "draft 5",
+
+  "node": {
+    "url": "https://node.example",
+    "meshes": { "vault": "vault", "mesh": "mesh", "escape": "escape", "plain": "plain" },
+    "public": ["plain"],
+    "tokens": {
+      "reader": { "mesh": "vault", "scope": "read" },
+      "mesh-reader": { "mesh": "mesh", "scope": "read" },
+      "escape-reader": { "mesh": "escape", "scope": "read" }
+    },
+    "share_links": {
+      "link": { "mesh": "vault", "age_hours": 1 },
+      "stale": { "mesh": "vault", "age_hours": 25 },
+      "revoked": { "mesh": "vault", "age_hours": 1, "revoked": true }
+    }
+  },
+
+  "discovery": [
+    { "spec": "4.2", "request": { "discovery": true, "token": "reader" }, "status": 200, "headers": { "Content-Type": "application/json" }, "speaks": "draft 5", "meshes": ["plain", "vault"], "full_addresses": true, "why": "only the meshes the token may read, and the public ones, each address in full" },
+    { "spec": "4.12", "request": { "discovery": true }, "status": 200, "meshes": ["plain"], "full_addresses": true, "why": "with no token, only the public meshes" },
+    { "spec": "4.11", "request": { "discovery": true, "share": "link" }, "status": 200, "meshes": ["vault"], "full_addresses": true, "why": "through a share link, every address carries its /s/<token>" }
+  ],
+
+  "index": [
+    {
+      "spec": "4.3", "request": { "mesh": "vault", "index": true, "token": "reader" },
+      "status": 200, "headers": { "Content-Type": "application/json" }, "then_304": true,
+      "index_files": ["Archive/Notes.md", "Archive/Old/Notes.md", "attachments/pixel.png", "Embeds/A.md", "Embeds/B.md", "Embeds/Deep1.md", "Embeds/Deep2.md", "Embeds/Deep3.md", "Embeds/Deep4.md", "Embeds/Deep5.md", "Embeds/Self.md", "Home.md", "Ideas.md", "Paths.md", "Projects/Notes.md", "Projects/Plan.md", "Sections.md"],
+      "why": "every note and attachment, by lowercase path; nothing in .obsidian/"
+    },
+    { "spec": "4.3", "request": { "mesh": "mesh", "index": true, "token": "mesh-reader" }, "status": 200, "index_files": ["Deep/Note.md", "Links.md", "Top.md"], "why": ".mesh/ is a dot-folder, so it isn't listed" },
+    { "spec": "4.4", "request": { "mesh": "escape", "index": true, "token": "escape-reader" }, "status": 200, "index_files": ["Inside.md"], "why": "a symlinked file that points outside the mesh isn't listed, so not even its size or date leaks" }
+  ],
+
+  "reading": [
+    { "spec": "4.4", "request": { "mesh": "vault", "file": "Ideas.md", "token": "reader" }, "status": 200, "headers": { "Content-Type": "text/markdown; charset=utf-8" }, "has_headers": ["ETag", "Last-Modified"], "body_is": "vault/Ideas.md", "then_304": true },
+    { "spec": "4.4", "request": { "mesh": "vault", "file": "attachments/pixel.png", "token": "reader" }, "status": 200, "headers": { "Content-Type": "image/png" }, "body_is": "vault/attachments/pixel.png" },
+    { "spec": "4.4", "request": { "mesh": "vault", "file": "Gone.md", "token": "reader" }, "status": 404 },
+    { "spec": "4.4", "request": { "mesh": "vault", "file": ".obsidian/app.json", "token": "reader" }, "status": 404, "why": "a dot-folder isn't in the mesh (spec 3.2)" },
+    { "spec": "4.4", "request": { "mesh": "vault", "raw": "../plain/README.md", "token": "reader" }, "status": 404, "why": "never a file outside the mesh" },
+    { "spec": "4.4", "request": { "mesh": "vault", "raw": "%2e%2e/plain/README.md", "token": "reader" }, "status": 404 },
+    { "spec": "4.4", "request": { "mesh": "vault", "raw": "..%2Fplain%2FREADME.md", "token": "reader" }, "status": 404 },
+    { "spec": "4.4", "request": { "mesh": "vault", "raw": "/etc/hostname", "token": "reader" }, "status": 404, "why": "an absolute path after the base is only ever a path in the mesh" },
+    { "spec": "4.4", "request": { "mesh": "escape", "file": "Outside.md", "token": "escape-reader" }, "status": 404, "why": "a symlinked file that points outside the mesh is never served" }
+  ],
+
+  "tokens": [
+    { "spec": "4.6", "request": { "mesh": "vault", "file": "Ideas.md" }, "status": 401, "why": "no token, for a mesh that isn't public" },
+    { "spec": "4.6", "request": { "mesh": "vault", "file": "Ideas.md", "token": "not-issued" }, "status": 401 },
+    { "spec": "4.6", "request": { "mesh": "vault", "file": "Ideas.md", "token": "mesh-reader" }, "status": 404, "why": "a token for another mesh: as if the mesh weren't there" },
+    { "spec": "4.6", "request": { "mesh": "vault", "file": "Ideas.md", "query_token": "reader" }, "status": 401, "why": "a token is never read from a URL's query" }
+  ],
+
+  "view": [
+    {
+      "spec": "4.9", "request": { "mesh": "vault", "view": "", "token": "reader" },
+      "status": 200, "headers": { "Content-Type": "text/markdown; charset=utf-8" },
+      "body": "# vault\n\n- [Archive/Notes](https://node.example/view/vault/Archive/Notes.md)\n- [Archive/Old/Notes](https://node.example/view/vault/Archive/Old/Notes.md)\n- [Embeds/A](https://node.example/view/vault/Embeds/A.md)\n- [Embeds/B](https://node.example/view/vault/Embeds/B.md)\n- [Embeds/Deep1](https://node.example/view/vault/Embeds/Deep1.md)\n- [Embeds/Deep2](https://node.example/view/vault/Embeds/Deep2.md)\n- [Embeds/Deep3](https://node.example/view/vault/Embeds/Deep3.md)\n- [Embeds/Deep4](https://node.example/view/vault/Embeds/Deep4.md)\n- [Embeds/Deep5](https://node.example/view/vault/Embeds/Deep5.md)\n- [Embeds/Self](https://node.example/view/vault/Embeds/Self.md)\n- [Home](https://node.example/view/vault/Home.md)\n- [Ideas](https://node.example/view/vault/Ideas.md)\n- [Paths](https://node.example/view/vault/Paths.md)\n- [Projects/Notes](https://node.example/view/vault/Projects/Notes.md)\n- [Projects/Plan](https://node.example/view/vault/Projects/Plan.md)\n- [Sections](https://node.example/view/vault/Sections.md)\n",
+      "why": "every note, by lowercase path, linked to its view"
+    },
+    {
+      "spec": "4.9", "request": { "mesh": "vault", "view": "Home.md", "token": "reader" },
+      "status": 200, "headers": { "Content-Type": "text/markdown; charset=utf-8" },
+      "starts_with": "---\ntags: [home]\n---\n# Home\n",
+      "contains": [
+        "Links: [Ideas](https://node.example/view/vault/Ideas.md), [an alias](https://node.example/view/vault/Ideas.md), [Projects/Plan](https://node.example/view/vault/Projects/Plan.md), [Plan > Next steps](https://node.example/view/vault/Projects/Plan.md#Next%20steps), [Lists](https://node.example/view/vault/Home.md#Lists) and Nowhere.",
+        "| [aliased in a table](https://node.example/view/vault/Ideas.md) | x |",
+        "[Markdown link](https://node.example/view/vault/Ideas.md), [with a heading](https://node.example/view/vault/Projects/Plan.md#Next%20steps), missing and [web](https://example.com).",
+        "\n[pixel](https://node.example/view/vault/attachments/pixel.png)\n",
+        "\n[pixel.png](https://node.example/view/vault/attachments/pixel.png)\n",
+        "Sized: [pixel.png](https://node.example/view/vault/attachments/pixel.png) and [pixel.png](https://node.example/view/vault/attachments/pixel.png).",
+        "\n[Sections > Second](https://node.example/view/vault/Sections.md#Second)\n",
+        "`[[Ideas]]` in inline code stays literal.",
+        "// [[Ideas]] in a code block stays literal too"
+      ],
+      "excludes": ["![", "[[Nowhere]]", "(Gone.md)"],
+      "why": "each link replaced where it stands; one to nothing becomes its text; front matter and code stay as written"
+    },
+    {
+      "spec": "4.9", "request": { "mesh": "vault", "view": "Projects/Plan.md", "token": "reader" }, "status": 200,
+      "contains": ["See Notes (ambiguous: [Archive/Notes](https://node.example/view/vault/Archive/Notes.md), [Archive/Old/Notes](https://node.example/view/vault/Archive/Old/Notes.md), [Projects/Notes](https://node.example/view/vault/Projects/Notes.md))."],
+      "why": "an ambiguous link lists its candidates, each by its full address"
+    },
+    {
+      "spec": "4.9", "request": { "mesh": "mesh", "view": "Links.md", "token": "mesh-reader" }, "status": 200,
+      "contains": ["[Top](https://node.example/view/mesh/Top.md) and [Deep/Note](https://node.example/view/mesh/Deep/Note.md), one folder down.", "A [reference link](https://node.example/view/mesh/Top.md), with its definition below.", "Out of the vault: a path and a file URL."],
+      "excludes": ["../plain", "file:"],
+      "why": "a reference link becomes an inline one; links that leave the mesh are dead (spec 4.8)"
+    },
+    { "spec": "4.9", "request": { "mesh": "mesh", "view": "Deep/Note.md", "token": "mesh-reader" }, "status": 200, "contains": ["One folder down, [Top](https://node.example/view/mesh/Top.md) still resolves."], "why": "a url is the full address, wherever the note is" },
+    {
+      "spec": "4.9", "request": { "mesh": "escape", "view": "Inside.md", "token": "escape-reader" }, "status": 200,
+      "contains": ["points out of it: Outside, or by its path."], "excludes": ["Outside.md"],
+      "why": "the view resolves links from the index, which leaves out a symlinked file that points outside the mesh"
+    },
+    { "spec": "4.9", "request": { "mesh": "vault", "view": "attachments/pixel.png", "token": "reader" }, "status": 200, "headers": { "Content-Type": "image/png" }, "body_is": "vault/attachments/pixel.png", "why": "attachments are served in the view too, so its links never leave it" },
+    { "spec": "4.9", "request": { "mesh": "vault", "view": "Gone.md", "token": "reader" }, "status": 404 },
+    { "spec": "4.9", "request": { "mesh": "vault", "view": "", "drop_slash": true, "token": "reader" }, "status": 200, "starts_with": "# vault\n\n- [Archive/Notes](https://node.example/view/vault/Archive/Notes.md)\n", "why": "the view's own address works without its final slash, since some clients drop it" }
+  ],
+
+  "share": [
+    { "spec": "4.10", "request": { "mesh": "vault", "view": "", "share": "link" }, "status": 200, "headers": { "Referrer-Policy": "no-referrer" }, "contains": ["- [Home](https://node.example/s/{share}/view/vault/Home.md)"], "why": "following a link keeps the token" },
+    { "spec": "4.10", "request": { "mesh": "vault", "index": true, "share": "link" }, "status": 200, "headers": { "Referrer-Policy": "no-referrer" }, "why": "the raw way: the index, and the files below" },
+    { "spec": "4.10", "request": { "mesh": "vault", "file": "Ideas.md", "share": "link" }, "status": 200, "headers": { "Referrer-Policy": "no-referrer" }, "body_is": "vault/Ideas.md" },
+    { "spec": "4.10", "request": { "mesh": "vault", "view": "", "share": "stale" }, "status": 401, "why": "a share link lasts one day" },
+    { "spec": "4.10", "request": { "mesh": "vault", "view": "", "share": "revoked" }, "status": 401 },
+    { "spec": "4.10", "request": { "mesh": "vault", "view": "", "share": "not-issued" }, "status": 401 },
+    { "spec": "4.10", "request": { "mesh": "vault", "view": "", "share": "reader" }, "status": 401, "why": "a header token never works in a URL" },
+    { "spec": "4.10", "request": { "mesh": "mesh", "view": "", "share": "link" }, "status": 404, "why": "a share link reads one mesh; to it, another isn't there" },
+    {
+      "spec": "4.11", "request": { "mesh": "vault", "index": true, "share": "link" }, "status": 200,
+      "index_files": ["Archive/Notes.md", "Archive/Old/Notes.md", "attachments/pixel.png", "Embeds/A.md", "Embeds/B.md", "Embeds/Deep1.md", "Embeds/Deep2.md", "Embeds/Deep3.md", "Embeds/Deep4.md", "Embeds/Deep5.md", "Embeds/Self.md", "Home.md", "Ideas.md", "Paths.md", "Projects/Notes.md", "Projects/Plan.md", "Sections.md"],
+      "why": "each entry's address carries the share link's /s/<token>"
+    }
+  ],
+
+  "public": [
+    { "spec": "4.12", "request": { "mesh": "plain", "index": true }, "status": 200, "index_files": ["docs/guide.md", "Other.md", "README.md"], "why": "a public mesh is read with no token" },
+    { "spec": "4.12", "request": { "mesh": "plain", "file": "Other.md" }, "status": 200, "headers": { "Content-Type": "text/markdown; charset=utf-8" }, "body_is": "plain/Other.md", "then_304": true },
+    { "spec": "4.12", "request": { "mesh": "plain", "view": "" }, "status": 200, "starts_with": "# plain\n\n- [docs/guide](https://node.example/view/plain/docs/guide.md)\n", "why": "its view, every address in full, with no token in it" },
+    { "spec": "4.12", "request": { "mesh": "plain", "file": "Gone.md" }, "status": 404, "why": "in a public mesh, a file that isn't there is simply not found" },
+    { "spec": "4.12", "request": { "mesh": "plain", "raw": "../vault/Ideas.md" }, "status": 404, "why": "climbing out of a public mesh reaches nothing" },
+    { "spec": "4.12", "request": { "mesh": "vault", "index": true }, "status": 401, "why": "with no token, a mesh that isn't public gets 401, as before" },
+    { "spec": "4.12", "request": { "mesh": "plain", "file": "Other.md", "token": "reader" }, "status": 200, "body_is": "plain/Other.md", "why": "a token for another mesh reads a public one too" },
+    { "spec": "4.12", "request": { "mesh": "plain", "file": "Other.md", "token": "not-issued" }, "status": 401, "why": "a token that is sent is checked, even for a public mesh" },
+    { "spec": "4.12", "request": { "mesh": "plain", "view": "", "share": "link" }, "status": 404, "why": "a share link reads its own mesh only, even when another is public" }
+  ]
+}
