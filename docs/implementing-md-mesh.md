@@ -1,43 +1,28 @@
 # Implementing md-mesh
 
-md-mesh is meant to be implemented many times, in many languages. What
-holds the implementations together is the spec and its test cases: every
-implementation passes every case, so all of them resolve the same link to
-the same file. The rules for this are in
-[the spec, §6](spec.md#6-conformance).
+md-mesh is meant to be implemented many times, in many languages. Every
+implementation passes every test case, so all resolve a link to the same
+file.
 
 ## Spec, then cases, then code
 
-The spec decides. The cases are its test, and change with it: a rule
-changes in the spec first, then in the cases, then in the code. Where an
-implementation and the spec disagree, the implementation is wrong, the
-reference implementation included, until the spec changes.
-
-Each draft of the spec has a number, in its title, and each case file
-names the draft its answers belong to. The number changes whenever an
-expected answer does, so an implementation can say exactly which draft it
-passes.
+A rule changes in [the spec](spec.md#6-conformance) first, then in the
+cases, then in code. Where code and the spec disagree, the code is wrong,
+the reference code included. The draft's number changes whenever an expected
+answer does, so an implementation can say which draft it passes.
 
 ## The test meshes
 
-The cases run against four small, made-up meshes in `fixtures/`:
-
-| Mesh | What it is |
-|---|---|
-| `vault/` | Marked with `.obsidian/`, as an Obsidian vault is: names, paths, headings, embeds and clashes |
-| `mesh/` | Marked with md-mesh's own `.mesh/` |
-| `plain/` | No marker, as with a code repository's `docs/` folder; served openly in the Level 1 and 2 cases |
-| `escape/` | Holds a symlink that points out of the mesh |
-
-They're made up on purpose. Never copy a real note into them.
+The cases run against four small meshes in `fixtures/`: `vault/`, marked
+with `.obsidian/`; `mesh/`, marked with `.mesh/`; `plain/`, unmarked, and
+served openly for Levels 1 and 2; and `escape/`, holding a symlink that
+points out of it. All are made up: never copy a real note into them.
 
 ## The cases
 
-`fixtures/cases.json` holds the expected answers to Level 0, 56 of them in
-draft 5; `fixtures/cases-level-1.json` those to Level 1, 46 of them; and
-`fixtures/cases-level-2.json` those to Level 2, 20 of them. Each file
-begins with `about` lines that explain its fields. Each case names the
-section of the spec it tests, and most say why. One Level 0 case:
+Beside them are `cases.json`, for Level 0, `cases-level-1.json` and
+`cases-level-2.json`. Each file's `about` lines explain its fields, and each
+case names the section of the spec it tests:
 
 ```json
 {
@@ -50,49 +35,35 @@ section of the spec it tests, and most say why. One Level 0 case:
 }
 ```
 
-That is: this link, written in this note, is ambiguous, and these are its
-candidates. Over half the Level 0 cases are links like this, each going
-to a note, an attachment, nothing or several files, or not md-mesh's to
-follow. Others
-find a note's mesh, list clashing names, say what isn't a link, find a
-heading or an embed, or read front matter.
-
-A Level 1 case is a request and its answer: what to ask a node serving the
-test meshes, with which token or share link, and the status, headers and
-body to expect.
-
-A Level 2 case is a write: a `PUT` to a node serving a fresh copy of the
-test meshes, the answer to expect, and what the files must hold after it.
+Over half of Level 0's cases are links like this. The rest find a note's
+mesh, clashing names, headings and embeds, say what isn't a link, or read
+front matter. A Level 1 case is a request, and the status, headers and body
+to expect. A Level 2 case is a `PUT` to a fresh copy of the meshes, its
+answer, and what the files must hold afterwards.
 
 ## Running them
 
-Read the case file in your own language, and run every case against your
-code, with paths taken relative to `fixtures/`. Report every failing case, not
-just the first, and check the file's `version` against the draft you
-claim to pass.
-
-The reference runners, in Rust, are `crates/md-mesh-core/tests/cases.rs`
-for Level 0, `crates/md-mesh-node/tests/cases.rs` for Level 1 and
-`crates/md-mesh-node/tests/cases_level_2.rs` for Level 2. In the
-repository's root, `cargo test` runs them, with everything else.
+Run every case, with paths relative to `fixtures/`. Report every failure,
+not just the first, and check that the file's `version` is the draft you
+claim to pass. The reference runners, in the crates' `tests/` folders, run
+with `cargo test`.
 
 ## The reference code
 
-Three Rust crates, under the same licence as the spec:
+Three Rust crates, under the spec's licence. They aren't on crates.io yet:
+use them by path, from
+[the repository](https://github.com/maydaylabs/md-mesh).
 
-- **`md-mesh-core`**, Level 0: finds a note's mesh and indexes it, finds
-  the links in a note and resolves them, and reads headings and front
-  matter. It passes every Level 0 case. Interpolation isn't in it yet.
-- **`md-mesh-node`**, a server for Levels 1 and 2, which passes every
-  case of both ([Serving a mesh](serving-a-mesh.md)).
-- **`md-mesh-client`**, which reads a mesh over HTTP and resolves its
-  links from the index alone, with `md-mesh-core` ([Try it](try-it.md)).
+- **`md-mesh-core`**, Level 0: finds a note's mesh, finds and resolves its
+  links, and reads headings and front matter. It doesn't interpolate yet.
+- **`md-mesh-node`**, Levels 1 and 2: [a server](serving-a-mesh.md).
+- **`md-mesh-client`**: [reads a mesh over HTTP](try-it.md#read-it-in-rust),
+  resolving links from the index.
 
-With `md-mesh-core`, saying where each link in a note goes takes a few
-lines:
+This says where each link in a note goes:
 
 ```rust
-use md_mesh_core::{Mesh, Resolved, frontmatter, links};
+use md_mesh_core::{Mesh, frontmatter, links};
 use std::path::Path;
 
 fn main() -> std::io::Result<()> {
@@ -101,22 +72,14 @@ fn main() -> std::io::Result<()> {
     let text = std::fs::read_to_string(note)?;
     let (_, body) = frontmatter::split(&text);
     for link in links::find(body) {
-        match mesh.resolve(&link, note) {
-            Resolved::Note(path) | Resolved::File(path) => println!("{} -> {}", link.label, path.display()),
-            Resolved::Ambiguous(candidates) => println!("{} -> one of {candidates:?}", link.label),
-            Resolved::Unresolved => println!("{} -> nothing yet", link.label),
-            Resolved::External => println!("{} -> not the mesh's to follow", link.label),
-        }
+        println!("{} -> {:?}", link.label, mesh.resolve(&link, note));
     }
     Ok(())
 }
 ```
 
-`Mesh::open` finds the note's mesh and indexes it. To resolve links from a
-node's index rather than a disk, `Mesh::from_files` takes the index's list
-of paths instead.
-
-The crates aren't on crates.io yet. Use them from the repository, by path.
+In place of `Mesh::open`, `Mesh::from_files` takes the paths in a node's
+index.
 
 *Explains [spec §6](spec.md#6-conformance). Checked against draft 5 on
-2026-12-20.*
+2026-12-23.*
